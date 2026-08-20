@@ -1,0 +1,24 @@
+# ---------------------------------------------------------------------------
+# SENTRYGRAPH — line-ending and diff rules
+#
+# WHY THIS MATTERS HERE: MVP section 10 requires identical input to produce
+# byte-identical canonical output. If Git rewrites line endings on checkout,
+# a committed fixture or a recorded benchmark result changes bytes between
+# machines, and determinism tests become platform-dependent noise.
+# ---------------------------------------------------------------------------
+
+# Normalize all text to LF in the repository and in the working tree.
+* text=auto eol=lf
+
+# Determinism-critical files: treat as binary so Git performs NO conversion
+# whatsoever. Their bytes must be identical on every platform.
+backend/tests/fixtures/**   -text
+docs/benchmarks/results/**  -text
+
+# Lockfiles are compared byte-for-byte and must never be rewritten.
+backend/requirements/*.txt  -text
+frontend/package-lock.json  -text
+
+# Generated/vendored output should not clutter diffs.
+frontend/package-lock.json  linguist-generated=true
+backend/requirements/*.txt  linguist-generated=true
