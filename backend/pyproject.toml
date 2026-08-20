@@ -1,0 +1,102 @@
+# ---------------------------------------------------------------------------
+# SENTRYGRAPH backend
+# Portable Python floor is 3.11 (ratified). Local development uses 3.14.
+# Dependency pins live in requirements/*.txt (hash-pinned); this file declares
+# only direct, unpinned requirements.
+# ---------------------------------------------------------------------------
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sentrygraph"
+version = "0.1.0"
+description = "Software supply-chain dependency risk analysis (M1: canonical npm dependency graph)."
+readme = "../README.md"
+requires-python = ">=3.11"
+license = { text = "Proprietary" }
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "pydantic",
+    "pydantic-settings",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "pytest-cov", "ruff", "mypy", "httpx", "pip-tools"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sentrygraph"]
+
+# ---------------------------------------------------------------------------
+# Ruff — lint + format. `S` (flake8-bandit) is enabled deliberately: this is a
+# security project and insecure patterns must fail the build, not a review.
+# ---------------------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",    # pycodestyle
+    "F",         # pyflakes
+    "I",         # isort
+    "N",         # pep8-naming
+    "UP",        # pyupgrade
+    "B",         # flake8-bugbear
+    "A",         # flake8-builtins
+    "C4",        # flake8-comprehensions
+    "SIM",       # flake8-simplify
+    "PTH",       # flake8-use-pathlib
+    "S",         # flake8-bandit (security)
+    "T20",       # flake8-print (no stray print in library code)
+    "RUF",       # ruff-specific
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests legitimately use `assert`, and the boundary tests must reference
+# subprocess/network names as *data* in order to detect them.
+"tests/**" = ["S101"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["sentrygraph"]
+
+# ---------------------------------------------------------------------------
+# mypy — strict. The domain model is the project's core asset; it is typed.
+# ---------------------------------------------------------------------------
+[tool.mypy]
+python_version = "3.11"
+mypy_path = "src"
+files = ["src", "tests"]
+strict = true
+warn_unreachable = true
+warn_unused_configs = true
+show_error_codes = true
+pretty = true
+
+[[tool.mypy.overrides]]
+module = ["tests.*"]
+disallow_untyped_defs = true
+
+# ---------------------------------------------------------------------------
+# pytest — tests import from src/ via pythonpath (no editable install needed,
+# which keeps CI installs fully hash-pinned).
+# ---------------------------------------------------------------------------
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = ["-ra", "--strict-markers", "--strict-config"]
+markers = [
+    "foundation: Phase 0 foundation and architectural-boundary tests",
+]
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+source = ["src/sentrygraph"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+exclude_lines = ["pragma: no cover", "if TYPE_CHECKING:"]

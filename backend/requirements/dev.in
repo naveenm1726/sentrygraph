@@ -1,0 +1,10 @@
+# SENTRYGRAPH backend — development/CI dependencies (direct, unpinned).
+# Constrained by the runtime lock so dev never silently upgrades a runtime pin.
+-c base.txt
+
+pytest
+pytest-cov
+ruff
+mypy
+httpx
+pip-tools

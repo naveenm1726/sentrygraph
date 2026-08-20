@@ -1,0 +1,9 @@
+# SENTRYGRAPH backend — runtime dependencies (direct, unpinned).
+# Pinned + hashed output: base.txt  (regenerate: see docs/architecture/overview.md)
+#
+# Footprint policy: a supply-chain risk analyzer keeps its own dependency
+# surface small and pinned. Add a dependency only when a phase needs it.
+fastapi
+uvicorn
+pydantic
+pydantic-settings
