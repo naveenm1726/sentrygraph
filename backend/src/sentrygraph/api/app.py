@@ -40,6 +40,21 @@ from sentrygraph.services.analysis import analyze, get_store
 
 logger = logging.getLogger("sentrygraph.api")
 
+#: Local development frontend origins permitted to call the API.
+#:
+#: Vite serves on 5173 and falls back to 5174 when that port is taken, and it
+#: may be reached over either loopback hostname -- so all four combinations are
+#: listed. This is an explicit allowlist on purpose: a wildcard origin would let
+#: any site a developer visits issue requests against a locally running
+#: instance. Credentials stay disabled, so no cookie or auth header is ever
+#: reflected back to these origins.
+LOCAL_DEV_ORIGINS: Final[tuple[str, ...]] = (
+    "http://localhost:5173",
+    "http://localhost:5174",
+    "http://127.0.0.1:5173",
+    "http://127.0.0.1:5174",
+)
+
 #: Typed error -> HTTP status. Anything unmapped becomes a generic 500 with no
 #: internal detail, so a stack trace can never reach a caller.
 _STATUS_BY_CODE: Final[dict[ErrorCode, int]] = {
@@ -98,13 +113,9 @@ def create_app() -> FastAPI:
     # The demo runs the frontend on a Vite dev server on another port.
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=[
-            "http://localhost:5173",
-            "http://127.0.0.1:5173",
-            "http://localhost:4173",
-        ],
+        allow_origins=list(LOCAL_DEV_ORIGINS),
         allow_credentials=False,
-        allow_methods=["GET", "POST"],
+        allow_methods=["GET", "POST", "OPTIONS"],
         allow_headers=["*"],
     )
 

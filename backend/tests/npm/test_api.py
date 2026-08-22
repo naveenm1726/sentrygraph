@@ -158,3 +158,81 @@ def test_errors_never_leak_a_stack_trace() -> None:
     serialized = str(body)
     for forbidden in ("Traceback", "File \"", "sentrygraph/ecosystems", "site-packages"):
         assert forbidden not in serialized
+
+
+# -- CORS (local development origins) ---------------------------------------
+
+
+def cors_call(
+    origin: str,
+    *,
+    preflight: bool,
+) -> tuple[int, dict[str, str]]:
+    """Issue a preflight or a simple GET carrying an Origin header."""
+
+    async def _run() -> tuple[int, dict[str, str]]:
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            if preflight:
+                response = await client.request(
+                    "OPTIONS",
+                    "/api/v1/analyze",
+                    headers={
+                        "Origin": origin,
+                        "Access-Control-Request-Method": "POST",
+                        "Access-Control-Request-Headers": "content-type",
+                    },
+                )
+            else:
+                response = await client.get("/api/v1/health", headers={"Origin": origin})
+            return response.status_code, dict(response.headers)
+
+    return asyncio.run(_run())
+
+
+@pytest.mark.parametrize(
+    "origin",
+    [
+        "http://localhost:5173",
+        "http://localhost:5174",
+        "http://127.0.0.1:5173",
+        "http://127.0.0.1:5174",
+    ],
+)
+def test_preflight_is_allowed_for_every_local_dev_origin(origin: str) -> None:
+    """5174 is the Vite fallback port; omitting it caused the reported failure."""
+    status, headers = cors_call(origin, preflight=True)
+    assert status == 200
+    assert headers["access-control-allow-origin"] == origin
+    assert "POST" in headers["access-control-allow-methods"]
+
+
+@pytest.mark.parametrize(
+    "origin",
+    [
+        "http://localhost:5173",
+        "http://localhost:5174",
+        "http://127.0.0.1:5173",
+        "http://127.0.0.1:5174",
+    ],
+)
+def test_simple_request_is_allowed_for_every_local_dev_origin(origin: str) -> None:
+    status, headers = cors_call(origin, preflight=False)
+    assert status == 200
+    assert headers["access-control-allow-origin"] == origin
+
+
+@pytest.mark.parametrize(
+    "origin",
+    ["http://evil.example.com", "https://localhost:5173", "http://localhost:3000"],
+)
+def test_foreign_origins_are_not_granted_access(origin: str) -> None:
+    """No wildcard: an unlisted origin gets no allow-origin header back."""
+    _, headers = cors_call(origin, preflight=False)
+    assert "access-control-allow-origin" not in headers
+
+
+def test_credentials_are_never_allowed() -> None:
+    """allow_credentials stays False, so no cookie or auth header is reflected."""
+    _, headers = cors_call("http://localhost:5174", preflight=True)
+    assert "access-control-allow-credentials" not in headers
