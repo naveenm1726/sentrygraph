@@ -60,7 +60,7 @@ def test_health_handler_reports_phase() -> None:
     body = _endpoint_for("/health")()
     assert body["status"] == "ok"
     assert body["version"] == __version__
-    assert body["milestone"] == "M1-phase-0"
+    assert body["milestone"] == "M1"
 
 
 @pytest.mark.parametrize("route", DEFERRED_ROUTES)

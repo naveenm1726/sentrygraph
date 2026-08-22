@@ -1,0 +1,14 @@
+{
+  "name": "sentrygraph-demo-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Deterministic demo fixture for SENTRYGRAPH M1. Real npm-generated lockfile.",
+  "dependencies": {
+    "express": "4.18.2",
+    "debug": "^4.3.4",
+    "chalk": "^4.1.2"
+  },
+  "devDependencies": {
+    "rimraf": "^3.0.2"
+  }
+}

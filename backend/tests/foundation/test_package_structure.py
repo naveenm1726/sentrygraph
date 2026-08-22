@@ -31,11 +31,44 @@ def test_each_layer_package_imports(layer: str) -> None:
     assert importlib.import_module(layer) is not None
 
 
-def test_domain_layer_is_still_empty(src_root: Path) -> None:
-    """Guard: Phase 1 (domain model) must not be implemented during Phase 0.
+def test_domain_layer_is_implemented(src_root: Path) -> None:
+    """Phase 1 replaced the Phase 0 "domain must stay empty" tripwire.
 
-    If this fails because the domain model was implemented, delete this test as
-    part of the Phase 1 change - do not weaken it silently.
+    That guard existed to stop the domain model appearing early; it was removed
+    as part of the authorized Phase 1 change rather than weakened.
     """
-    domain_modules = [p for p in (src_root / "domain").glob("*.py") if p.name != "__init__.py"]
-    assert domain_modules == [], f"Unexpected Phase 1 domain modules present: {domain_modules}"
+    modules = {p.stem for p in (src_root / "domain").glob("*.py")} - {"__init__"}
+    assert {"errors", "identity", "instance", "edge", "project", "graph"} <= modules
+
+
+def test_domain_exports_the_ratified_contracts() -> None:
+    """The public surface matches docs/architecture/graph-model.md."""
+    domain = importlib.import_module("sentrygraph.domain")
+    for name in (
+        "PackageIdentity",
+        "PackageInstance",
+        "DependencyEdge",
+        "ProjectNode",
+        "DependencyGraph",
+        "GraphMetrics",
+        "AppliedLimits",
+        "SentryGraphError",
+    ):
+        assert hasattr(domain, name), f"domain does not export {name}"
+
+
+def test_vertical_slice_modules_exist(src_root: Path) -> None:
+    """The demo slice populated ecosystems, graph, ingestion and services.
+
+    This replaces the Phase 1 "later layers must stay empty" tripwire, which was
+    removed as part of the authorized slice rather than weakened.
+    """
+    expected = {
+        "ecosystems/npm": {"manifest", "lockfile", "resolver"},
+        "graph": {"metrics", "serialize"},
+        "ingestion": {"json_input"},
+        "services": {"analysis"},
+    }
+    for layer, modules in expected.items():
+        found = {p.stem for p in (src_root / layer).glob("*.py")} - {"__init__"}
+        assert modules <= found, f"{layer} missing {modules - found}"

@@ -58,6 +58,16 @@ select = [
 # Tests legitimately use `assert`, and the boundary tests must reference
 # subprocess/network names as *data* in order to detect them.
 "tests/**" = ["S101"]
+# N818 wants every exception name to end in "Error". The error taxonomy names
+# are mandated by PRD section 18 and the ratified ADRs (UnsupportedProject,
+# MalformedLockfile, ...) and appear in the public error contract, so the
+# specification wins over the naming convention. Renaming them would be a
+# breaking change to the API surface.
+"src/sentrygraph/domain/errors.py" = ["N818"]
+# The cross-process determinism test must launch a fresh interpreter to prove
+# identifiers do not depend on PYTHONHASHSEED. It runs sys.executable with a
+# fixed literal argument list - never analyzed project code, never a shell.
+"tests/foundation/test_identifier_determinism.py" = ["S101", "S404", "S603"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["sentrygraph"]
@@ -90,6 +100,8 @@ pythonpath = ["src"]
 addopts = ["-ra", "--strict-markers", "--strict-config"]
 markers = [
     "foundation: Phase 0 foundation and architectural-boundary tests",
+    "domain: Phase 1 canonical domain model tests",
+    "npm: npm parsing, resolution, graph and API tests",
 ]
 filterwarnings = ["error"]
 

@@ -40,7 +40,7 @@ LAYER_RULES: dict[str, tuple[frozenset[str], frozenset[str]]] = {
     ),
     # Only the outermost layer may touch the web framework.
     "api": (
-        frozenset({"domain", "graph", "services", "_root"}),
+        frozenset({"domain", "graph", "services", "ingestion", "_root"}),
         frozenset({"fastapi", "pydantic", "starlette"}),
     ),
     # Top-level modules such as config.py.
@@ -54,9 +54,15 @@ def _layer_of(relative_path: Path) -> str:
 
 
 def _layer_of_module(dotted: str) -> str:
-    """Return the layer for a first-party ``sentrygraph.*`` module path."""
+    """Return the layer for a first-party ``sentrygraph.*`` module path.
+
+    Anything that is not one of the declared layer packages is a top-level
+    module such as ``sentrygraph.config``, which belongs to the ``_root`` layer.
+    """
     parts = dotted.split(".")
-    return parts[1] if len(parts) > 1 else "_root"
+    if len(parts) > 1 and parts[1] in LAYER_RULES:
+        return parts[1]
+    return "_root"
 
 
 def _absolute_module(node: ast.ImportFrom, file_module_parts: list[str]) -> str:
